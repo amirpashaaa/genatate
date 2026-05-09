@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLESS Generator — Bypassnetwork</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@700;800&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --g0: #030b03;
+    --g1: #071407;
+    --g2: #0c1f0c;
+    --g3: #122612;
+    --accent: #22c55e;
+    --accent2: #4ade80;
+    --amber: #f59e0b;
+    --text: #e2f5e2;
+    --muted: #6b9e6b;
+    --border: rgba(34,197,94,0.18);
+    --glow: rgba(34,197,94,0.35);
+  }
+
+  body {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--g0);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 48px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+  }
+
+  /* Glow orb */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -20%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(ellipse, rgba(34,197,94,0.12) 0%, transparent 70%);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 500px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── HEADER ─── */
+  .hdr {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .hdr-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(34,197,94,0.08);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 0.7rem;
+    color: var(--accent2);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .hdr-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .hdr h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #ffffff 0%, var(--accent2) 60%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+
+  .hdr p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* ─── CARD ─── */
+  .card {
+    background: linear-gradient(160deg, rgba(18,38,18,0.95), rgba(7,20,7,0.98));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow:
+      0 0 0 1px rgba(0,0,0,0.5),
+      0 24px 48px rgba(0,0,0,0.6),
+      0 0 80px rgba(34,197,94,0.06);
+    position: relative;
+  }
+
+  /* Corner accents */
+  .card::before, .card::after {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: rgba(34,197,94,0.5);
+    border-style: solid;
+  }
+  .card::before { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-radius: 3px 0 0 0; }
+  .card::after  { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; }
+
+  /* ─── FIELD ─── */
+  .field { margin-bottom: 20px; }
+
+  .label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .label-tag {
+    background: rgba(34,197,94,0.1);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    color: var(--accent2);
+    font-size: 0.6rem;
+  }
+
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 13px 16px;
+    background: rgba(3,11,3,0.8);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="text"]:focus, textarea:focus {
+    outline: none;
+    border-color: rgba(34,197,94,0.5);
+    box-shadow: 0 0 0 3px rgba(34,197,94,0.08);
+  }
+
+  input::placeholder, textarea::placeholder { color: rgba(107,158,107,0.45); }
+
+  textarea {
+    resize: vertical;
+    min-height: 130px;
+    line-height: 1.7;
+  }
+
+  /* ─── DIVIDER ─── */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 20px;
+    color: var(--muted);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+
+  .btn-gen {
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #16a34a);
+    color: #030b03;
+    box-shadow: 0 4px 20px rgba(34,197,94,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(34,197,94,0.45); }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--amber);
+    color: var(--amber);
+  }
+  .btn-outline:hover { background: rgba(245,158,11,0.1); transform: translateY(-2px); }
+
+  .btn-full {
+    grid-column: 1 / -1;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: linear-gradient(135deg, var(--accent), #16a34a);
+    color: #030b03;
+    box-shadow: 0 4px 20px rgba(34,197,94,0.3);
+    letter-spacing: 0.05em;
+  }
+  .btn-full:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(34,197,94,0.45); }
+
+  /* ─── IP COUNT BADGE ─── */
+  .ip-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(34,197,94,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .ip-info span { color: var(--accent2); font-weight: 700; }
+
+  /* ─── OUTPUT ─── */
+  .output {
+    display: none;
+    margin-top: 16px;
+    background: linear-gradient(160deg, rgba(18,38,18,0.95), rgba(7,20,7,0.98));
+    border: 1px solid rgba(34,197,94,0.25);
+    border-radius: 18px;
+    padding: 20px;
+    animation: fadeUp 0.3s ease;
+  }
+  .output.show { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .out-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .out-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .out-title::before {
+    content: '●';
+    font-size: 0.5rem;
+    animation: blink 1.5s ease-in-out infinite;
+  }
+
+  .out-meta {
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .btn-copy {
+    padding: 7px 16px;
+    background: transparent;
+    border: 1px solid rgba(34,197,94,0.4);
+    border-radius: 7px;
+    color: var(--accent2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-copy:hover { background: rgba(34,197,94,0.12); }
+  .btn-copy.copied { color: var(--accent); border-color: var(--accent); }
+
+  .result-box {
+    width: 100%;
+    min-height: 200px;
+    padding: 14px;
+    background: rgba(3,11,3,0.9);
+    border: 1px solid rgba(34,197,94,0.2);
+    border-radius: 10px;
+    color: var(--accent2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    line-height: 1.8;
+    resize: vertical;
+  }
+
+  /* JSON output card */
+  .json-out {
+    display: none;
+    margin-top: 16px;
+    background: linear-gradient(160deg, rgba(18,38,18,0.95), rgba(7,20,7,0.98));
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 18px;
+    padding: 20px;
+    animation: fadeUp 0.3s ease;
+  }
+  .json-out.show { display: block; }
+
+  .json-out .out-title { color: var(--amber); }
+  .json-out .out-title::before { color: var(--amber); }
+  .json-out .btn-copy { border-color: rgba(245,158,11,0.4); color: var(--amber); }
+  .json-out .btn-copy:hover { background: rgba(245,158,11,0.1); }
+
+  .json-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+
+  .btn-dl {
+    padding: 11px;
+    background: rgba(245,158,11,0.12);
+    border: 1px solid rgba(245,158,11,0.4);
+    border-radius: 9px;
+    color: var(--amber);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-dl:hover { background: rgba(245,158,11,0.2); }
+
+  .btn-dl-fill {
+    background: linear-gradient(135deg, var(--amber), #d97706);
+    color: #030b03;
+    border: none;
+    border-radius: 9px;
+    padding: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-dl-fill:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(245,158,11,0.4); }
+
+  /* ─── UUID ROW ─── */
+  .uuid-wrap { position: relative; }
+  .uuid-wrap input { padding-right: 130px; }
+  .btn-uuid-gen {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 6px 12px;
+    background: rgba(34,197,94,0.12);
+    border: 1px solid rgba(34,197,94,0.35);
+    border-radius: 7px;
+    color: var(--accent2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .btn-uuid-gen:hover { background: rgba(34,197,94,0.22); border-color: var(--accent); color: #fff; }
+  .btn-uuid-gen:active { transform: translateY(-50%) scale(0.96); }
+
+  /* ─── FOOTER ─── */
+  .footer {
+    margin-top: 28px;
+    text-align: center;
+  }
+  .footer a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    padding: 8px 20px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    transition: all 0.2s;
+  }
+  .footer a:hover { color: var(--accent); border-color: rgba(34,197,94,0.4); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="hdr">
+    <div class="hdr-badge">GitHub Codespaces</div>
+    <h1>VLESS Generator</h1>
+    <p>packet-up · xhttp · tls</p>
+  </div>
+
+  <div class="card">
+
+    <!-- UUID -->
+    <div class="field">
+      <div class="label">
+        <span>UUID</span>
+        <span class="label-tag">required</span>
+      </div>
+      <div class="uuid-wrap">
+        <input type="text" id="uuid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        <button class="btn-uuid-gen" onclick="autoGenerateAndRun()">⚡ Auto Generate</button>
+      </div>
+    </div>
+
+    <!-- SNI -->
+    <div class="field">
+      <div class="label">
+        <span>SNI Domains</span>
+        <div style="display:flex;gap:6px">
+          <button class="label-tag" style="cursor:pointer;border:none;background:rgba(34,197,94,0.1);color:var(--accent2);font-family:inherit;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;" onclick="resetSNI()">Default</button>
+          <button class="label-tag" style="cursor:pointer;border:none;background:rgba(34,197,94,0.05);color:var(--muted);font-family:inherit;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;" onclick="clearSNI()">Clear</button>
+        </div>
+      </div>
+      <textarea id="sni" placeholder="xxxx.app.github.dev&#10;yyyy.app.github.dev"></textarea>
+    </div>
+
+    <div class="divider">IP Addresses</div>
+
+    <!-- IP list (editable) -->
+    <div class="field">
+      <div class="label">
+        <span>IP Addresses</span>
+        <div style="display:flex;gap:6px">
+          <button class="label-tag" style="cursor:pointer;border:none;background:rgba(34,197,94,0.1);color:var(--accent2);font-family:inherit;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;" onclick="resetIPs()">Default</button>
+          <button class="label-tag" style="cursor:pointer;border:none;background:rgba(34,197,94,0.05);color:var(--muted);font-family:inherit;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;" onclick="clearIPs()">Clear</button>
+        </div>
+      </div>
+      <textarea id="ip-list" placeholder="138.201.54.122&#10;142.54.178.211&#10;..."></textarea>
+      <div class="ip-info" style="margin-top:8px;margin-bottom:0">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5.5" stroke="currentColor" opacity=".5"/><path d="M6 5v4M6 3.5v.5" stroke="currentColor" stroke-linecap="round"/></svg>
+        <span id="ip-count">33</span> IP لود شده — هر SNI × هر IP یک کانفیگ میسازه
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="btn-gen btn-primary" onclick="generate()">Generate Configs</button>
+      <button class="btn-gen btn-outline" onclick="generateJSON()">JSON Config</button>
+    </div>
+
+  </div>
+
+  <!-- Text output -->
+  <div class="output" id="out-text">
+    <div class="out-head">
+      <div>
+        <div class="out-title">Configs Ready</div>
+        <div class="out-meta" id="out-meta"></div>
+      </div>
+      <button class="btn-copy" id="btn-copy" onclick="copyText()">Copy All</button>
+    </div>
+    <textarea class="result-box" id="result" readonly></textarea>
+  </div>
+
+  <!-- JSON output -->
+  <div class="json-out" id="out-json">
+    <div class="out-head">
+      <div>
+        <div class="out-title" style="color:var(--amber)">JSON Ready</div>
+        <div class="out-meta" id="json-meta"></div>
+      </div>
+    </div>
+    <div class="json-actions">
+      <button class="btn-dl" onclick="copyJSON()">Copy JSON</button>
+      <button class="btn-dl-fill" onclick="downloadJSON()">Download</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <a href="https://t.me/Bypassnetwork" target="_blank">@Bypassnetwork</a>
+  </div>
+
+</div>
+
+<script>
+const DEFAULT_IPS = [
+  "138.201.54.122","142.54.178.211","178.22.122.101","216.239.38.120",
+  "204.12.196.34","144.76.1.88","94.130.13.19","50.7.5.83","50.7.5.85",
+  "50.7.87.2","50.7.87.3","50.7.87.4","50.7.87.5","204.79.197.220",
+  "63.141.252.203","65.109.34.234","94.130.70.160","94.130.33.41",
+  "94.130.50.12","95.216.69.37","76.76.21.112","85.10.207.48",
+  "13.52.188.95","13.215.239.219","18.208.88.157","18.235.185.135",
+  "35.157.26.135","52.52.192.191","52.74.6.109","54.232.119.62",
+  "54.253.94.210","63.176.8.218","98.84.224.111"
+];
+
+const DEFAULT_SNI = "xxxx.app.github.dev";
+let lastJSON = "";
+
+// ── UUID v4 generator ──
+function generateUUID() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+function autoGenerateAndRun() {
+  const uuid = generateUUID();
+  document.getElementById('uuid').value = uuid;
+  // Flash animation on input
+  const inp = document.getElementById('uuid');
+  inp.style.borderColor = 'rgba(34,197,94,0.8)';
+  inp.style.boxShadow = '0 0 0 3px rgba(34,197,94,0.15)';
+  setTimeout(() => { inp.style.borderColor = ''; inp.style.boxShadow = ''; }, 600);
+  generate();
+}
+
+function resetSNI() { document.getElementById('sni').value = DEFAULT_SNI; }
+function clearSNI()  { document.getElementById('sni').value = ""; }
+
+function resetIPs() {
+  document.getElementById('ip-list').value = DEFAULT_IPS.join('\n');
+  updateIPCount();
+}
+function clearIPs() {
+  document.getElementById('ip-list').value = "";
+  updateIPCount();
+}
+function updateIPCount() {
+  const ips = getIPs();
+  document.getElementById('ip-count').textContent = ips.length;
+}
+
+function getIPs() {
+  return document.getElementById('ip-list').value
+    .split('\n').map(i => i.trim()).filter(Boolean);
+}
+
+function getInputs() {
+  const uuid = document.getElementById('uuid').value.trim();
+  if (!uuid) { alert("UUID وارد کن!"); return null; }
+
+  const sniRaw = document.getElementById('sni').value.trim();
+  if (!sniRaw) { alert("حداقل یک SNI وارد کن!"); return null; }
+  const snis = sniRaw.split('\n').map(s => s.trim()).filter(Boolean);
+
+  const ips = getIPs();
+  if (!ips.length) { alert("حداقل یک IP وارد کن!"); return null; }
+
+  return { uuid, snis, ips };
+}
+
+function makeConfig(uuid, ip, sni) {
+  const name = encodeURIComponent(`@Bypassnetwork - ${ip}`);
+  return `vless://${uuid}@${ip}:443?encryption=none&security=tls&type=xhttp&mode=packet-up&sni=${encodeURIComponent(sni)}&path=%2F#${name}`;
+}
+
+function generate() {
+  const inp = getInputs(); if (!inp) return;
+  const { uuid, snis, ips } = inp;
+
+  const lines = [];
+  snis.forEach(sni => ips.forEach(ip => lines.push(makeConfig(uuid, ip, sni))));
+
+  document.getElementById('result').value = lines.join('\n');
+  document.getElementById('out-meta').textContent = `${lines.length} کانفیگ (${snis.length} SNI × ${ips.length} IP)`;
+  document.getElementById('out-json').classList.remove('show');
+  document.getElementById('out-text').classList.add('show');
+}
+
+function generateJSON() {
+  const inp = getInputs(); if (!inp) return;
+  const { uuid, snis, ips } = inp;
+
+  const outbounds = [];
+  snis.forEach((sni, si) => {
+    ips.forEach((ip, ii) => {
+      outbounds.push({
+        tag: `node-${si}-${ii}`,
+        protocol: "vless",
+        settings: { vnext: [{ address: ip, port: 443, users: [{ id: uuid, encryption: "none" }] }] },
+        streamSettings: {
+          network: "xhttp",
+          security: "tls",
+          tlsSettings: { serverName: sni, allowInsecure: true },
+          xhttpSettings: { path: "/", mode: "packet-up", host: sni }
+        }
+      });
+    });
+  });
+
+  const tags = outbounds.map(o => o.tag);
+  const fullConfig = {
+    inbounds: [{ port: 10808, protocol: "socks", settings: { auth: "noauth", udp: true } }],
+    outbounds: [...outbounds, { protocol: "freedom", tag: "direct" }],
+    observatory: { subjectSelector: tags, probeUrl: "http://cp.cloudflare.com/generate_204", probeInterval: "1m" },
+    routing: {
+      balancers: [{ tag: "balancer", selector: tags }],
+      rules: [{ type: "field", network: "tcp,udp", balancerTag: "balancer" }]
+    }
+  };
+
+  lastJSON = JSON.stringify(fullConfig, null, 2);
+  document.getElementById('json-meta').textContent = `${outbounds.length} node (${snis.length} SNI × ${ips.length} IP)`;
+  document.getElementById('out-text').classList.remove('show');
+  document.getElementById('out-json').classList.add('show');
+}
+
+function copyText() {
+  const area = document.getElementById('result');
+  area.select();
+  navigator.clipboard.writeText(area.value).catch(() => document.execCommand('copy'));
+  const btn = document.getElementById('btn-copy');
+  btn.textContent = "Copied!";
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = "Copy All"; btn.classList.remove('copied'); }, 2000);
+}
+
+function copyJSON() {
+  navigator.clipboard.writeText(lastJSON).then(() => alert("JSON کپی شد!")).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = lastJSON; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta); alert("کپی شد!");
+  });
+}
+
+function downloadJSON() {
+  const blob = new Blob([lastJSON], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = "bypassnetwork-github-vless.json"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Init ──
+resetSNI();
+resetIPs();
+document.getElementById('ip-list').addEventListener('input', updateIPCount);
+</script>
+</body>
+</html>
